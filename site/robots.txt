@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /secimlerim/
+
+Sitemap: https://voguecollection-baku.mehsul-agent.workers.dev/sitemap.xml
