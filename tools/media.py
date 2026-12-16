@@ -49,6 +49,11 @@ IMG = {
     'e75': ('Daf0nvLiOFx@9.38', .3), 'e76': ('Da0SQ5wCT4R@13.84', .3), 'e77': ('DbGjK8CCBcI@1.12', .4),
     'e82': ('DgDNnU7igbL@6.56', .4), 'e83': ('DeNRsnoi1hF@40.49', .4), 'e84': ('DeNRsnoi1hF@13.5', .35),
     'e85': ('Da0SQ5wCT4R@10.15', .4), 'e89': ('DemwUquN6LA@10.39', .4),
+    # kasting sualı (Toyunuz necə olacaq?): məkan sözünə uyğun şəkillər
+    'q-palace': ('DgneiBlKHjg@9', .35),
+    'q-restaurant': ('stock:restaurant-pexels-12876506.jpg', .5),
+    'q-outdoor': ('stock:outdoor-pexels-40577279.jpg', .6),
+    'q-family': ('stock:family-pexels-40953347.jpg', .5),
     's00': ('Da0SQ5wCT4R@6.46', .3), 's35': ('DgsE4-bDbQO_6', .5), 's58': ('DgDNnU7igbL@12.19', .4),
     's60': ('DgsE4-bDbQO_7', .5), 's64': ('DeQ8lurMcfD@27.25', .5), 's98': ('Dg74DtoI7JA@14.71', .3),
 }
@@ -59,7 +64,7 @@ VID = {
     'story-4': ('DgsD3HLKbtO', 0, 26), 'story-5': ('Df90IM5tB20', 0, 14), 'story-6': ('DehS8QGtl80', 0, 11),
     'story-7': ('Da0SQ5wCT4R', 0, 14),
 }
-POSTER_AT = {'story-3': '11.4'}  # 0.5 san. kadrı çantanın yaxın planıdır
+POSTER_AT = {'story-3': '11.4', 'story-1': '4'}  # story-3: çantanın yaxın planı; story-1: pərdə açılandan sonra
 
 
 def run(*a):
@@ -67,10 +72,26 @@ def run(*a):
 
 
 def src_file(code):
+    if code.startswith('stock:'):  # tools/stock/: Pexels lisenziyalı şəkillər (pulsuz, müəllif adı tələb olunmur)
+        return ROOT / 'tools' / 'stock' / code[6:]
     hits = sorted(SRC.glob(f'*_{code}.*')) or sorted(SRC.glob(f'*_{code}_1.mp4'))
     if not hits:
         sys.exit(f'mənbə tapılmadı: {code}')
     return hits[0]
+
+
+def sharpest(path, t, win=.3):
+    # verilən anın ±win saniyəsində hərəkət bulanıqlığı ən az olan kadrı seçir (ffmpeg blurdetect)
+    s = max(0, t - win)
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{s:.3f}', '-t', f'{2 * win:.3f}', '-i', str(path),
+                        '-vf', 'blurdetect,metadata=print:file=-', '-f', 'null', '-'],
+                       capture_output=True, text=True, check=True).stdout
+    best, bt = None, t
+    for m in re.finditer(r'pts_time:([\d.]+)\s+lavfi\.blur=([\d.]+)', r):
+        pt, b = float(m.group(1)), float(m.group(2))
+        if best is None or b < best:
+            best, bt = b, s + pt
+    return bt
 
 
 def frame(spec):
@@ -79,9 +100,10 @@ def frame(spec):
         return out
     if '@' in spec:
         vid, t = spec.split('@')
-        run('ffmpeg', '-v', 'error', '-y', '-ss', t, '-i', str(src_file(vid)), '-frames:v', '1', str(out))
+        t = sharpest(src_file(vid), float(t))
+        run('ffmpeg', '-v', 'error', '-y', '-ss', f'{t:.3f}', '-i', str(src_file(vid)), '-frames:v', '1', str(out))
     else:
-        run('ffmpeg', '-v', 'error', '-y', '-i', str(src_file(spec)), str(out))
+        run('ffmpeg', '-v', 'error', '-y', '-i', str(src_file(spec)), str(out))  # foto və ya stock:fayl
     return out
 
 
@@ -98,10 +120,13 @@ manifest = {m.group(1): (int(m.group(2)), int(m.group(3)), m.group(4))
 missing = [k for k in IMG if k not in manifest]
 assert not missing, f'manifestdə yoxdur: {missing}'
 
-ONLY = set(sys.argv[1:])  # boşdursa hamısı; verilsə yalnız bu şəkillər, video yox
-IMG = {k: v for k, v in IMG.items() if not ONLY or k in ONLY}
-if ONLY:
-    VID = {}
+ONLY = set(sys.argv[1:])  # boşdursa hamısı; verilsə yalnız bu şəkillər, video yox; 'video' = yalnız videolar
+if ONLY == {'video'}:
+    IMG = {}
+else:
+    IMG = {k: v for k, v in IMG.items() if not ONLY or k in ONLY}
+    if ONLY:
+        VID = {}
 swap = {}  # köhnə blur -> yeni blur (HTML-də də təkrarlanır)
 for key, (spec, oy) in IMG.items():
     w, h, old_blur = manifest[key]
@@ -113,22 +138,24 @@ for key, (spec, oy) in IMG.items():
     for size in (480, 900, 1400):
         dst = SITE / 'media' / 'img' / f'{key}-{size}.webp'
         assert dst.exists(), dst
-        run('ffmpeg', '-v', 'error', '-y', '-i', str(src), '-vf', f'{vf},scale={size}:-2:flags=lanczos',
-            '-quality', '82', str(dst))
+        run('ffmpeg', '-v', 'error', '-y', '-i', str(src), '-vf', f"{vf},scale='min({size},iw)':-2:flags=lanczos",
+            '-quality', '88', str(dst))
     swap[old_blur] = blur(SITE / 'media' / 'img' / f'{key}-480.webp', aspect)
     print('img', key, '<-', spec)
 
 for key, (vid, start, dur) in VID.items():
     dst = SITE / 'media' / 'video' / f'{key}.mp4'
+    # tam ekran videolar 1080p, story kartları 720p; bitreyt tavanı səhifəni yüngül saxlayır
+    W, H, cap = (1080, 1920, '4M') if key in ('hero', 'showroom') else (720, 1280, '2500k')
     run('ffmpeg', '-v', 'error', '-y', '-ss', str(start), '-t', str(dur), '-i', str(src_file(vid)),
-        '-vf', 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,fps=30',
-        '-c:v', 'libx264', '-profile:v', 'high', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p',
+        '-vf', f'scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},fps=30',
+        '-c:v', 'libx264', '-profile:v', 'high', '-crf', '23', '-maxrate', cap, '-bufsize', '8M', '-preset', 'slow', '-pix_fmt', 'yuv420p',
         '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', str(dst))
     poster = SITE / 'media' / 'video' / f'{key}.webp'
-    run('ffmpeg', '-v', 'error', '-y', '-ss', POSTER_AT.get(key, '0.5'), '-i', str(dst), '-frames:v', '1', '-quality', '80', str(poster))
+    run('ffmpeg', '-v', 'error', '-y', '-ss', POSTER_AT.get(key, '0.5'), '-i', str(dst), '-frames:v', '1', '-quality', '86', str(poster))
     m = re.search(r'%s:\{src:`/media/video/%s\.mp4`,poster:`[^`]*`,blur:`([^`]+)`,kb:(\d+)\}' % (re.escape(key) if '-' not in key else f'"{key}"', key), app)
     assert m, f'video manifest tapılmadı: {key}'
-    swap[m.group(1)] = blur(poster, 720 / 1280)
+    swap[m.group(1)] = blur(poster, 9 / 16)
     kb = dst.stat().st_size // 1024
     app = app.replace(m.group(0), m.group(0).replace(f'kb:{m.group(2)}}}', f'kb:{kb}}}'))
     print('vid', key, '<-', vid, f'{kb}kb')
