@@ -9,6 +9,8 @@ Sayt `~/cemalyilmaz-baku` güzgüsündən (build edilmiş Vite bundle, mənbə k
 - `tools/media.py` — şəkil/video xəritəsi (IMG/VID). `python3 -I tools/media.py d01-1 e83` yalnız verilən şəkilləri yenidən kəsir.
   Mənbə: `insta voguecollection_baku 60` → `Downloads\Yuklemeler\voguecollection_baku`.
   `stock:` mənbələri `tools/stock/`-dadır (Pexels, pulsuz, müəllif adı tələb olunmur): kasting sualının Restoran / Açıq hava / Kiçik ailə toyu şəkilləri (`q-*`). Saray zalı = Instagram kadrı.
+- `site/uc-gece/` + `assets/uc-gece.{js,css}` — «Üç gecə» (nişan/xına/toy) səhifəsi, əl ilə yazılıb (bundle-dan kənar), mətnlər js-də az/en/ru. Şəkillər `g-*` (media.py). Paket şərtləri müştəri ilə təsdiqlənməyib.
+- `assets/toy-plani-*.js` əl ilə yenidən yazılıb: toy + istəyə görə nişan (`?n=`) və xına (`?x=`) tarixləri bir qrafikdə.
 - `tools/logo-gen.mjs` — "VC" monoqramı və yazı (Playfair, opentype.js; scratchpad-da quraşdırılıb) → `tools/logo.json`.
 - `tools/cards.mjs` + `cards.html` — og/*.jpg (29 kart), logo-full, ikonlar. Headless Chrome, bir-bir.
 - `tools/clicktest.ps1` — real CDP klikləri (filtr, ♡, Seçimlərim, WhatsApp, EN, əlaqə, JS xətası).

@@ -54,6 +54,10 @@ IMG = {
     'q-restaurant': ('stock:restaurant-pexels-12876506.jpg', .5),
     'q-outdoor': ('stock:outdoor-pexels-40577279.jpg', .6),
     'q-family': ('stock:family-pexels-40953347.jpg', .5),
+    # Üç gecə səhifəsi (uc-gece): nişan / xına / toy
+    'g-nisan': ('DgsGB1eDeCQ_3', .3), 'g-nisan2': ('DgsE4-bDbQO_4', .2),
+    'g-xina': ('Dc1Oj-8orTS@3', .3), 'g-xina2': ('Dc9MEjsRLFZ@7', .25),
+    'g-toy': ('Df90IM5tB20@9', .25), 'g-toy2': ('Dg75DC7okXf@3', .35),
     's00': ('Da0SQ5wCT4R@6.46', .3), 's35': ('DgsE4-bDbQO_6', .5), 's58': ('DgDNnU7igbL@12.19', .4),
     's60': ('DgsE4-bDbQO_7', .5), 's64': ('DeQ8lurMcfD@27.25', .5), 's98': ('Dg74DtoI7JA@14.71', .3),
 }
