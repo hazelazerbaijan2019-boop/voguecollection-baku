@@ -8,6 +8,7 @@ SITE = ROOT / 'site'
 SRC = pathlib.Path('/mnt/c/Users/User/Downloads/Yuklemeler/voguecollection_baku')
 APP = next((SITE / 'assets').glob('app-*.js'))
 TMP = pathlib.Path(tempfile.mkdtemp())
+ESRGAN = pathlib.Path.home() / '.venvs/esrgan/bin/python'  # torch CPU venv, bax tools/upscale.py
 
 # id: (mənbə, şaquli kəsim nöqtəsi 0=yuxarı .5=orta 1=aşağı)
 # mənbə: 'VIDEOID@saniyə' (videodan kadr) və ya 'SHORTCODE_n' (jpg)
@@ -139,11 +140,15 @@ for key, (spec, oy) in IMG.items():
     # şablonun nisbətinə kəs: əvvəl genişlik, lazım olsa hündürlük
     vf = (f"crop='min(iw,ih*{aspect})':'min(ih,iw/{aspect})':"
           f"'(iw-min(iw,ih*{aspect}))/2':'(ih-min(ih,iw/{aspect}))*{oy}'")
+    crop, up = TMP / f'{key}-crop.png', TMP / f'{key}-up.png'
+    run('ffmpeg', '-v', 'error', '-y', '-i', str(src), '-vf', vf, str(crop))
+    run(str(ESRGAN), str(ROOT / 'tools' / 'upscale.py'), str(crop), str(up))  # 4x Real-ESRGAN, sonra lanczos ilə kiçildilir
     for size in (480, 900, 1400):
         dst = SITE / 'media' / 'img' / f'{key}-{size}.webp'
         assert dst.exists(), dst
-        run('ffmpeg', '-v', 'error', '-y', '-i', str(src), '-vf', f"{vf},scale='min({size},iw)':-2:flags=lanczos",
+        run('ffmpeg', '-v', 'error', '-y', '-i', str(up), '-vf', f"scale='min({size},iw)':-2:flags=lanczos",
             '-quality', '88', str(dst))
+    crop.unlink(); up.unlink()  # 4x PNG ~30 MB: /tmp tmpfs (2 GB) dolmasın
     swap[old_blur] = blur(SITE / 'media' / 'img' / f'{key}-480.webp', aspect)
     print('img', key, '<-', spec)
 
